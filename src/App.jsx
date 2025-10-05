@@ -1,29 +1,92 @@
 // eslint-disable-next-line no-unused-vars
 import { motion } from "motion/react";
 import logo from "./assets/password.svg";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 function App() {
-  const generateOptions = [
+  const [password, setPassword] = useState("");
+  const [passwordLength, setPasswordLength] = useState(8);
+  const [generationOptions, setGenerationOptions] = useState([
     {
       "option-name": "Uppercase",
-      checked: false,
+      letters: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      checked: true,
     },
     {
       "option-name": "Lowercase",
-      checked: false,
+      letters: "abcdefghijklmnopqrstuvwxyz",
+      checked: true,
     },
     {
       "option-name": "Numbers",
-      checked: false,
+      letters: "0123456789",
+      checked: true,
     },
     {
       "option-name": "Special Characters",
-      checked: false,
+      letters: "!@#$%^&*()_+[]{}|;:,.<>?",
+      checked: true,
     },
-  ];
+  ]);
+
+  const passwordInput = useRef(null);
+
+  const changeOptionState = (optionName, newValue) => {
+    setGenerationOptions((prev) => {
+      return prev.map((option) => {
+        return option["option-name"] === optionName
+          ? { ...option, checked: newValue }
+          : option;
+      });
+    });
+  };
+
+  const generateRandom = useCallback((max) => {
+    return Math.floor(Math.random() * max);
+  });
+
+  const createString = (options) => {
+    let str = "";
+    
+    for (const option of options) {
+      str += option.letters
+    }
+
+    return str;
+  };
+
+  const generatePassword = useCallback(() => {
+    let byAllowedOptions = generationOptions.filter((opt) => opt.checked);
+    
+    if (!byAllowedOptions.length) {
+      setPassword("admin007")
+      return;
+    }
+    
+    let pass = "";
+    let str = createString(byAllowedOptions);
+
+    for (let i = 0; i < passwordLength; i++) {
+      let max = str.length
+      let randomIdx = generateRandom(max)
+
+      pass += str[randomIdx]
+    }
+
+    setPassword(pass);
+  }, [generationOptions, passwordLength]);
+
+  const copyPasswordToClipboard = () => {
+    window.navigator.clipboard.writeText(password);
+    passwordInput.current?.select();
+  }
+
+  useEffect(() => {
+    generatePassword()
+  }, [generationOptions, passwordLength])
 
   return (
-    <div className="flex h-screen w-full items-center justify-center bg-cyan-700 max-md:h-full max-md:p-4">
+    <div className="flex min-h-screen w-full items-center justify-center bg-cyan-700 max-md:p-4">
       <div className="w-full max-w-xl rounded-2xl bg-white py-10 shadow-lg max-md:px-4">
         <div className="mx-auto flex max-w-md flex-col items-center">
           <img className="w-20" src={logo} alt="password-logo" />
@@ -38,9 +101,14 @@ function App() {
             <div className="relative w-full">
               <input
                 type="text"
+                value={password}
+                readOnly
                 className="w-full rounded-2xl py-2 pr-12 pl-3 outline"
+                id="password"
+                ref={passwordInput}
               />
               <motion.button
+                onClick={generatePassword}
                 whileTap={{ rotate: 180 }}
                 whileHover={{ scale: 1.1 }}
                 className="absolute top-[50%] right-0 h-full translate-y-[-50%] cursor-pointer rounded-2xl px-3"
@@ -49,8 +117,9 @@ function App() {
               </motion.button>
             </div>
             <motion.button
-              whileTap={{ scale: 0.95 }}
-              whileHover={{ scale: 1.05 }}
+              onClick={copyPasswordToClipboard}
+              whileTap={{ scale: 0.98 }}
+              whileHover={{ scale: 1.02 }}
               className="flex shrink-0 cursor-pointer items-center gap-2 rounded-2xl bg-cyan-700 px-3 py-2 text-white"
             >
               <img className="w-4" src="/copy.svg" alt="copy-icon" />
@@ -61,26 +130,34 @@ function App() {
 
           <div className="mt-4 w-full self-start">
             <div className="w-full">
-              <h3>Password Length: 8</h3>
+              <h3>Password Length: {passwordLength}</h3>
               <input
-                className="mt-2 w-full"
+                className="mt-2 w-full accent-cyan-700"
                 type="range"
+                min="4"
+                max="32"
+                value={passwordLength}
+                onChange={(e) => setPasswordLength(e.target.valueAsNumber)}
                 name="password-length"
                 id="password-length"
               />
             </div>
             <div className="mt-6">
-              {generateOptions.map((option, index) => (
+              {generationOptions.map((option, index) => (
                 <div
                   key={index}
-                  className="ну что mt-4 flex items-center justify-between"
+                  className="mt-4 flex items-center justify-between"
                 >
                   <span className="text-sm">{option["option-name"]}</span>
                   <input
                     type="checkbox"
-                    defaultChecked={option.checked}
+                    checked={option.checked}
+                    onChange={() =>
+                      changeOptionState(option["option-name"], !option.checked)
+                    }
                     name={option["option-name"]}
                     id={option["option-name"]}
+                    className="accent-cyan-700"
                   />
                 </div>
               ))}
