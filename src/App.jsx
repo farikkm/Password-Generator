@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 function App() {
   const [password, setPassword] = useState("");
+  const [safePassword, setSafePassword] = useState(true);
   const [passwordLength, setPasswordLength] = useState(8);
   const [generationOptions, setGenerationOptions] = useState([
     {
@@ -45,6 +46,13 @@ function App() {
     return Math.floor(Math.random() * max);
   });
 
+  const checkSafePassword = (optionsLength, passwordLength) => {
+    if (passwordLength >= 8 && optionsLength > 1) return true;
+    if (passwordLength >= 6 && optionsLength > 2) return true
+
+    return false;
+  }
+
   const createString = (options) => {
     let str = "";
     
@@ -59,7 +67,8 @@ function App() {
     let byAllowedOptions = generationOptions.filter((opt) => opt.checked);
     
     if (!byAllowedOptions.length) {
-      setPassword("admin007")
+      setPassword("admin007");
+      setSafePassword(false);
       return;
     }
     
@@ -73,7 +82,12 @@ function App() {
       pass += str[randomIdx]
     }
 
+    const isSafePassword = checkSafePassword(byAllowedOptions.length, passwordLength)
+    console.log(isSafePassword);
+    
+
     setPassword(pass);
+    setSafePassword(isSafePassword)
   }, [generationOptions, passwordLength]);
 
   const copyPasswordToClipboard = () => {
@@ -126,7 +140,7 @@ function App() {
               <span>Copy</span>
             </motion.button>
           </div>
-          <span className="self-start pl-2">Weak</span>
+          <span className={`self-start pl-2 font-bold ${safePassword ? "text-green-700" : "text-red-500"}`}>{safePassword ? "Strong" : "Weak"}</span>
 
           <div className="mt-4 w-full self-start">
             <div className="w-full">
